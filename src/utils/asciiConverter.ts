@@ -2,6 +2,36 @@ export const rgbToGrayscale = (r: number, g: number, b: number): number => {
   return 0.299 * r + 0.587 * g + 0.114 * b;
 };
 
+const clamp = (value: number, min: number, max: number): number => {
+  return Math.max(min, Math.min(max, value));
+};
+
+export const adjustBrightnessContrast = (
+  imageData: ImageData,
+  brightness: number,
+  contrast: number
+): ImageData => {
+  const data = imageData.data;
+  const brightnessAdjustment = (brightness / 100) * 255;
+  const contrastFactor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+
+  for (let i = 0; i < data.length; i += 4) {
+    let r = data[i];
+    let g = data[i + 1];
+    let b = data[i + 2];
+
+    r = clamp(contrastFactor * (r - 128) + 128 + brightnessAdjustment, 0, 255);
+    g = clamp(contrastFactor * (g - 128) + 128 + brightnessAdjustment, 0, 255);
+    b = clamp(contrastFactor * (b - 128) + 128 + brightnessAdjustment, 0, 255);
+
+    data[i] = r;
+    data[i + 1] = g;
+    data[i + 2] = b;
+  }
+
+  return imageData;
+};
+
 export const grayscaleToAscii = (
   gray: number,
   charSet: string,

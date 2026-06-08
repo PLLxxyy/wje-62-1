@@ -1,12 +1,14 @@
-import React from 'react';
-import { Settings, Maximize2, Type, Palette, Shuffle } from 'lucide-react';
+import React, { useRef, useEffect } from 'react';
+import { Settings, Maximize2, Type, Palette, Shuffle, Sun, Contrast } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
 import { CHAR_SETS } from '@/utils/charSets';
 import { useImageProcessor } from '@/hooks/useImageProcessor';
 
 export const ControlPanel: React.FC = () => {
   const { settings, setSettings, image } = useAppStore();
-  const { reprocessWithNewWidth } = useImageProcessor();
+  const { reprocessWithNewWidth, reprocessWithAdjustments } = useImageProcessor();
+  const brightnessDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const contrastDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleWidthChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const width = parseInt(e.target.value, 10);
@@ -27,6 +29,39 @@ export const ControlPanel: React.FC = () => {
   const handleInvertToggle = () => {
     setSettings({ invert: !settings.invert });
   };
+
+  const handleBrightnessChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const brightness = parseInt(e.target.value, 10);
+    setSettings({ brightness });
+    if (image) {
+      if (brightnessDebounceRef.current) {
+        clearTimeout(brightnessDebounceRef.current);
+      }
+      brightnessDebounceRef.current = setTimeout(() => {
+        reprocessWithAdjustments(brightness, settings.contrast);
+      }, 50);
+    }
+  };
+
+  const handleContrastChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const contrast = parseInt(e.target.value, 10);
+    setSettings({ contrast });
+    if (image) {
+      if (contrastDebounceRef.current) {
+        clearTimeout(contrastDebounceRef.current);
+      }
+      contrastDebounceRef.current = setTimeout(() => {
+        reprocessWithAdjustments(settings.brightness, contrast);
+      }, 50);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (brightnessDebounceRef.current) clearTimeout(brightnessDebounceRef.current);
+      if (contrastDebounceRef.current) clearTimeout(contrastDebounceRef.current);
+    };
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -61,6 +96,58 @@ export const ControlPanel: React.FC = () => {
             <span>20</span>
             <span>100</span>
             <span>200</span>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-crt-green text-shadow-crt-sm font-medium flex items-center gap-2">
+              <Sun className="w-4 h-4" />
+              亮度
+            </label>
+            <span className="text-crt-green font-mono text-sm bg-crt-green/10 px-2 py-1 rounded border border-crt-border">
+              {settings.brightness > 0 ? `+${settings.brightness}` : settings.brightness}
+            </span>
+          </div>
+          <input
+            type="range"
+            min="-100"
+            max="100"
+            value={settings.brightness}
+            onChange={handleBrightnessChange}
+            className="w-full h-2 input-range-custom appearance-none bg-crt-greenDarker rounded cursor-pointer"
+            disabled={!image}
+          />
+          <div className="flex justify-between text-xs text-crt-green opacity-50">
+            <span>-100</span>
+            <span>0</span>
+            <span>+100</span>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-crt-green text-shadow-crt-sm font-medium flex items-center gap-2">
+              <Contrast className="w-4 h-4" />
+              对比度
+            </label>
+            <span className="text-crt-green font-mono text-sm bg-crt-green/10 px-2 py-1 rounded border border-crt-border">
+              {settings.contrast > 0 ? `+${settings.contrast}` : settings.contrast}
+            </span>
+          </div>
+          <input
+            type="range"
+            min="-100"
+            max="100"
+            value={settings.contrast}
+            onChange={handleContrastChange}
+            className="w-full h-2 input-range-custom appearance-none bg-crt-greenDarker rounded cursor-pointer"
+            disabled={!image}
+          />
+          <div className="flex justify-between text-xs text-crt-green opacity-50">
+            <span>-100</span>
+            <span>0</span>
+            <span>+100</span>
           </div>
         </div>
 

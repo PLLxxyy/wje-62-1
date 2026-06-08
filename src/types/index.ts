@@ -5,6 +5,8 @@ export interface AppSettings {
   charSet: string;
   customChars: string;
   invert: boolean;
+  brightness: number;
+  contrast: number;
 }
 
 export interface CharSetOption {

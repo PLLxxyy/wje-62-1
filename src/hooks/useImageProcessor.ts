@@ -1,6 +1,6 @@
 import { useRef, useCallback } from 'react';
 import { useAppStore } from '@/store/useAppStore';
-import { calculateScaledDimensions, resizeImageData } from '@/utils/asciiConverter';
+import { calculateScaledDimensions, resizeImageData, adjustBrightnessContrast } from '@/utils/asciiConverter';
 
 export const useImageProcessor = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -45,7 +45,7 @@ export const useImageProcessor = () => {
   );
 
   const processImage = useCallback(
-    (image: HTMLImageElement, targetWidth: number) => {
+    (image: HTMLImageElement, targetWidth: number, brightness: number = 0, contrast: number = 0) => {
       const ctx = getCanvasContext();
       if (!ctx) {
         setErrorMessage('无法创建 Canvas 上下文');
@@ -63,12 +63,16 @@ export const useImageProcessor = () => {
         2
       );
 
-      const imageData = resizeImageData(
+      let imageData = resizeImageData(
         ctx,
         image,
         scaled.width,
         scaled.height
       );
+
+      if (brightness !== 0 || contrast !== 0) {
+        imageData = adjustBrightnessContrast(imageData, brightness, contrast);
+      }
 
       setImage(image);
       setImageData(imageData);
@@ -84,7 +88,7 @@ export const useImageProcessor = () => {
   );
 
   const handleFileUpload = useCallback(
-    async (file: File, targetWidth: number) => {
+    async (file: File, targetWidth: number, brightness: number = 0, contrast: number = 0) => {
       if (!file.type.startsWith('image/')) {
         setErrorMessage('请上传图片文件');
         setStatus('error');
@@ -94,7 +98,7 @@ export const useImageProcessor = () => {
       try {
         const image = await loadImage(file);
         if (image) {
-          processImage(image, targetWidth);
+          processImage(image, targetWidth, brightness, contrast);
         }
       } catch (error) {
         console.error('图片处理失败:', error);
@@ -105,9 +109,18 @@ export const useImageProcessor = () => {
 
   const reprocessWithNewWidth = useCallback(
     (targetWidth: number) => {
-      const { image } = useAppStore.getState();
+      const { image, settings } = useAppStore.getState();
       if (!image) return;
-      processImage(image, targetWidth);
+      processImage(image, targetWidth, settings.brightness, settings.contrast);
+    },
+    [processImage]
+  );
+
+  const reprocessWithAdjustments = useCallback(
+    (brightness: number, contrast: number) => {
+      const { image, settings } = useAppStore.getState();
+      if (!image) return;
+      processImage(image, settings.width, brightness, contrast);
     },
     [processImage]
   );
@@ -116,6 +129,7 @@ export const useImageProcessor = () => {
     handleFileUpload,
     processImage,
     reprocessWithNewWidth,
+    reprocessWithAdjustments,
     loadImage,
   };
 };

@@ -16,7 +16,7 @@ export const ImageUploader: React.FC = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      handleFileUpload(file, settings.width);
+      handleFileUpload(file, settings.width, settings.brightness, settings.contrast);
     }
   };
 
@@ -36,10 +36,10 @@ export const ImageUploader: React.FC = () => {
       setIsDragging(false);
       const file = e.dataTransfer.files?.[0];
       if (file) {
-        handleFileUpload(file, settings.width);
+        handleFileUpload(file, settings.width, settings.brightness, settings.contrast);
       }
     },
-    [handleFileUpload, settings.width]
+    [handleFileUpload, settings.width, settings.brightness, settings.contrast]
   );
 
   const handleRemove = () => {

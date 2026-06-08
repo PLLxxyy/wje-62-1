@@ -27,6 +27,8 @@ const defaultSettings: AppSettings = {
   charSet: 'standard',
   customChars: '',
   invert: false,
+  brightness: 0,
+  contrast: 0,
 };
 
 export const useAppStore = create<AppState>((set) => ({
